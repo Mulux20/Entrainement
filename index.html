@@ -1,0 +1,154 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Programme d’entraînement</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Mise en page : titre, mois en pastilles, un tableau mensuel (jour, séance complète, case) */
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--soft:#f5f5f7;--line:#d2d2d7;--accent:#0066cc;--done:#e8f6ec;--ok:#1f8f45;--athle:#e8710a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f7;--muted:#a1a1a6;--soft:#1d1d1f;--line:#38383c;--accent:#2997ff;--done:#0f2a18;--ok:#30d158;--athle:#ff9f0a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#f5f5f7;--muted:#a1a1a6;--soft:#1d1d1f;--line:#38383c;--accent:#2997ff;--done:#0f2a18;--ok:#30d158;--athle:#ff9f0a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1280px;margin:0 auto;padding-block:0 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{text-align:center;padding-block:56px 32px}
+h1{font-size:clamp(34px,8vw,56px);line-height:1.08;letter-spacing:-.03em;margin:0 0 12px;text-wrap:balance}
+header p{font-size:19px;color:var(--muted);margin:0}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+nav button{border:0;background:var(--soft);color:var(--fg);font:inherit;font-size:15px;padding:8px 16px;border-radius:980px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:28px;letter-spacing:-.02em;margin:40px 0 4px;text-transform:capitalize}
+.count,#status{color:var(--muted);font-size:14px;margin:0 0 12px}
+h2{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 16px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:1px;margin-top:8px}
+article{padding:10px;outline:1px solid var(--line);font-size:12px;line-height:1.4;min-width:0;overflow-wrap:break-word}
+article.salle{box-shadow:inset 0 4px 0 var(--accent)}
+article.athle{box-shadow:inset 0 4px 0 var(--athle)}
+article.rest{color:var(--muted)}
+article.done{background:var(--done)}
+.machine{display:block;color:var(--accent);font-weight:600}
+nav button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:20px;font-variant-numeric:tabular-nums}
+.top label{display:flex;align-items:center;gap:6px;font-size:12px}
+h3{font-size:14px;margin:4px 0 0}
+.phase{color:var(--muted);margin:0 0 6px}
+ul{margin:6px 0;padding-left:14px}
+li{margin:3px 0}
+.rec{margin:6px 0 0;color:var(--muted)}
+.rec strong{color:var(--fg)}
+input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--ok);cursor:pointer}
+.note{background:var(--soft);border-radius:18px;padding:16px 20px;margin-top:32px}
+.note p{margin:6px 0}
+</style>
+<main>
+<header><h1>Programme d’entraînement</h1><p>Du 30 novembre 2026 au 30 juin 2027</p></header>
+<nav id="nav" aria-label="Mois"></nav>
+<p style="margin-top:20px;text-align:center" id="status" role="status">Chargement de tes cases cochées…</p>
+<div id="months"></div>
+<div class="note">
+<p><strong>Semaine d’un 10 km :</strong> une série de moins par exercice de jambes, sans sauts, au moins 4 jours avant la course. Sinon, repos.</p>
+<p><strong>Machines :</strong> les noms peuvent varier d’une salle à l’autre. En cas de doute, demande à un membre de l’équipe.</p>
+<p><strong>Charges :</strong> quand tu réussis le haut de la fourchette sur toutes les séries, ajoute le plus petit palier.</p>
+<p><strong>Douleur vive :</strong> arrête l’exercice et demande un avis médical si elle persiste.</p>
+</div>
+</main>
+<script>
+const START=Date.UTC(2026,10,30),END=Date.UTC(2027,5,30),DAY=864e5;
+// [nom, type, séries x reps de base, repos] : p = principal, a = complément, g = gainage
+const S={
+1:{t:"Séance A · Pousser",x:[["Développé poitrine machine","p","","90 s","Chest press"],["Développé épaules machine","p","","90 s","Shoulder press"],["Développé incliné haltères","p","","90 s","Banc inclinable + haltères"],["Élévations latérales","a","2 × 12-15","60 s","Haltères"],["Extension triceps poulie","a","2 × 12-15","60 s","Poulie (câble)"],["Planche","g","3 × 20-40 s","45 s","Aucune, sur tapis"]]},
+3:{t:"Séance B · Tirer et gainage",x:[["Tirage vertical poulie","p","","90 s","Lat pulldown"],["Rowing assis machine","p","","90 s","Seated row"],["Face pull poulie","a","2 × 12-15","60 s","Poulie avec corde"],["Curl biceps haltères","a","2 × 12-15","60 s","Haltères"],["Dead bug","g","3 × 8 par côté","45 s","Aucune, sur tapis"],["Pallof press","g","3 × 10 par côté","45 s","Poulie (câble)"],["Gainage latéral","g","2 × 20-30 s par côté","45 s","Aucune, sur tapis"]]},
+6:{t:"Séance C · Jambes",x:[["Presse à cuisses","p","","120 s","Leg press"],["Goblet squat","p","","90 s","Haltère"],["Soulevé de terre jambes semi-tendues, haltères","p","","90 s","Haltères"],["Fentes arrière (par jambe)","a","2 × 8","90 s","Haltères, ou sans charge"],["Leg curl machine","a","2 × 12","60 s","Leg curl"],["Mollets debout","a","3 × 15","60 s","Standing calf raise, ou Smith machine"],["Mollets genoux fléchis","a","3 × 12-15","60 s","Seated calf raise, ou haltères"]]}};
+function phase(w){
+ if(w<=2)return{n:"Découverte, charges légères",s:"2 × 12",light:true,intro:true};
+ if(w==31)return{n:"Bilan, léger",s:"2 × 10",light:true};
+ if([8,14,20,26].includes(w))return{n:"Semaine allégée",s:"2 × 10",light:true};
+ if((w>=3&&w<=7)||(w>=15&&w<=19))return{n:"Construction",s:"3 × 10-12"};
+ return{n:"Force",s:"3 × 8-10"};
+}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const REC="5 min de retour au calme, étirements doux, boisson, protéines et féculents, 8 h de sommeil.";
+function content(date){
+ const d=date.getUTCDay(),w=Math.floor((date-START)/(7*DAY))+1,ph=phase(w);
+ if(d==5||d==0)return{t:"Repos",sub:"Semaine "+w,warm:"–",ex:[["Marche facultative","20 à 30 min","–"]],rec:"Dors au moins 8 h et hydrate-toi."};
+ if(d==2||d==4)return{t:"Athlétisme",sub:"Semaine "+w,warm:"Footing léger et gammes, selon le coach.",ex:[["Séance du club, objectif 10 km","Selon le coach","Selon le coach"]],rec:"Retour au calme 10 min, boisson, protéines et féculents, 8 h de sommeil."};
+ const s=S[d],ex=[];
+ if(d==6&&w>=3)ex.push(["Squats sautés sans charge",(ph.light?"2":"3")+" × 5","90 s","Aucune"]);
+ s.x.forEach(([n,type,base,r,m])=>ex.push([n,type=="p"||type=="a"&&ph.light?ph.s:base,r,m]));
+ let warm="5 à 8 min de vélo ou rameur, mobilité épaules et hanches, 2 séries légères sur le premier exercice.";
+ let rec=REC;
+ if(d==6){warm+=" Garde 2 à 3 répétitions en réserve.";if(w>=3)rec+=" Douleur aux genoux ou tendons : remplace les sauts par des montées sur banc, 3 × 8 par jambe."}
+ else if(!ph.intro)warm+=" Garde 2 à 3 répétitions en réserve.";
+ return{t:s.t,sub:"Semaine "+w+" · "+ph.n,warm,ex,rec};
+}
+const rec=(label,text)=>{const p=el("p",null,"rec");p.append(el("strong",label+" : "),text);return p};
+const months=[];
+for(let t=START;t<=END;t+=DAY){const k=new Date(t).toISOString().slice(0,7);if(!months.includes(k))months.push(k)}
+const fmt=(d,o)=>new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",...o}).format(d);
+let current=months[0],ready=false,col=null;
+const done={},queue={},pending={};
+const box_=document.getElementById("months"),nav=document.getElementById("nav"),status=document.getElementById("status");
+const title=k=>fmt(new Date(k+"-01T00:00Z"),{month:"long",year:"numeric"});
+function count(k){
+ const boxes=[...document.querySelectorAll("#m"+k+" input")],n=boxes.filter(b=>b.checked).length;
+ document.getElementById("c"+k).textContent=n+" jour"+(n>1?"s":"")+" validé"+(n>1?"s":"")+" sur "+boxes.length;
+}
+function cell(date,k){
+ const iso=date.toISOString().slice(0,10),td=el("article"),top=el("div",null,"top");
+ top.append(el("b",fmt(date,{weekday:"short"})+" "+date.getUTCDate()));td.append(top);
+ const c=content(date),d=date.getUTCDay(),label=el("label"),box=el("input");
+ td.className=[0,5].includes(d)?"rest":[2,4].includes(d)?"athle":"salle";
+ box.type="checkbox";box.id="d"+iso;box.disabled=!ready;box.checked=!!done[k]?.[iso];
+ box.setAttribute("aria-label","Valider le "+fmt(date,{day:"numeric",month:"long"}));
+ const paint=()=>td.classList.toggle("done",box.checked);
+ box.onchange=()=>{done[k]={...done[k],[iso]:box.checked};paint();count(k);save(k)};
+ label.append("Validé",box);top.append(label);
+ const ul=el("ul");
+ c.ex.forEach(([n,sets,r,m])=>{
+  const li=el("li",n+" : "+sets+(r=="–"||r=="Selon le coach"?"":", repos "+r));
+  if(m)li.append(el("span","Machine : "+m,"machine"));
+  ul.append(li);
+ });
+ td.append(el("h3",c.t),el("p",c.sub,"phase"));
+ if(c.warm!="–")td.append(rec("Échauffement",c.warm));
+ td.append(ul,rec("Récup",c.rec));paint();return td;
+}
+function render(){
+ const k=current,h=el("h2",title(k)),p=el("p",null,"count"),grid=el("div",null,"grid");
+ [...nav.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k));
+ h.id="h"+k;p.id="c"+k;grid.id="m"+k;
+ for(let t=START;t<=END;t+=DAY){
+  const date=new Date(t);if(date.toISOString().slice(0,7)==k)grid.append(cell(date,k));
+ }
+ box_.replaceChildren(h,p,grid);count(k);
+}
+function local(){try{localStorage.setItem("suivi",JSON.stringify(done))}catch(e){}}
+function save(k){
+ if(!col){local();return}
+ pending[k]=(pending[k]||0)+1;
+ queue[k]=(queue[k]||Promise.resolve()).then(()=>col.doc(k).set({done:done[k]}))
+  .then(()=>{status.textContent="Enregistré."})
+  .catch(()=>{status.textContent="La case n’a pas pu être enregistrée. Recharge la page puis réessaie."})
+  .finally(()=>{pending[k]--});
+}
+months.forEach(k=>{const name=fmt(new Date(k+"-01T00:00Z"),{month:"long"}),b=el("button",name[0].toUpperCase()+name.slice(1));b.type="button";b.dataset.k=k;b.onclick=()=>{current=k;render()};nav.append(b)});
+render();
+function useLocal(){
+ try{Object.assign(done,JSON.parse(localStorage.getItem("suivi")||"{}"))}catch(e){}
+ ready=true;status.textContent="Tes cases sont gardées sur cet appareil seulement.";render();
+}
+(async()=>{
+ const db=await window.claude?.use("db"),user=await window.claude?.use("user"),uid=await user?.id();
+ if(!db||!uid)return useLocal();
+ col=db.collection("data/users/"+uid);
+ const timer=setTimeout(()=>{status.textContent="Tes cases enregistrées ne sont pas encore accessibles."},10000);
+ col.onSnapshot(snap=>{
+  if(snap.metadata.fromCache&&!ready)return;
+  clearTimeout(timer);
+  snap.docs.forEach(d=>{if(!pending[d.id])done[d.id]={...d.data().done}});
+  const first=!ready;ready=true;
+  if(first)status.textContent="Tes cases cochées sont enregistrées.";
+  render();
+ },()=>{clearTimeout(timer);col=null;useLocal()});
+})().catch(useLocal);
+</script>
+
+</body></html>
